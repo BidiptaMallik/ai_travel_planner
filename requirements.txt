@@ -12,3 +12,5 @@ requests
 streamlit
 langgraph-checkpoint-postgres
  tavily-python
+langchain-mcp-adapters
+mcp
