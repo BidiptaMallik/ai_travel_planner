@@ -9,9 +9,13 @@ from langchain_groq import ChatGroq
 from dotenv import load_dotenv
 from langchain_mcp_adapters.client import MultiServerMCPClient
 load_dotenv()
-TAVILY_API_KEY=os.getenv("TAVILY_API_KEY")
-AVIATIONSTACK_API_KEY=os.getenv("AVIATIONSTACK_API_KEY")
-OPENWEATHER_API_KEY=os.getenv("OPENWEATHER_API_KEY")
+from config import(
+    AVIATIONSTACK_API_KEY,
+    OPENWEATHER_API_KEY,
+    TAVILY_API_KEY
+)
+
+##Mcp client
 client=MultiServerMCPClient(
     {
         "tavily":{ ## MCP server name
@@ -77,30 +81,35 @@ async def main():
 search_tool=None
 aviation_tools={}
 async def initialize_mcp():
-    """
-    Connect to MCP server and discover tools once.
-    """
 
     global search_tool
     global aviation_tools
-    if search_tool is not None and aviation_tools:
-        return
-    tools=await client.get_tools()
-    print("\nAvailable MCP Tools : \n")
+
+    tools = await client.get_tools()
+
+    print("\nAvailable MCP Tools:\n")
 
     for tool in tools:
         print(tool.name)
 
-    search_tool=next(
-        tool
-        for tool in tools
-        if tool.name=="tavily_search"
+    search_tool = next(
+        (tool for tool in tools if tool.name == "tavily_search"),
+        None
     )
-    aviation_tools={
-        tool.name:tools
+
+    aviation_tools = {
+        tool.name: tool
         for tool in tools
-        if tool.name== "tavily_search"
+        if "aviationstack" in tool.name.lower()
+        or tool.name in ["list_airports", "list_airlines"]
     }
+
+    print("\nAviation Tools:", list(aviation_tools.keys()))
+
+    if search_tool is None:
+        print("WARNING: Tavily search tool not found.")
+
+
 async def tavily_mcp_search(query:str):
     await initialize_mcp()
     result=await search_tool.ainvoke({
@@ -109,18 +118,25 @@ async def tavily_mcp_search(query:str):
     return result
 
 async def aviation_mcp_call(
-    tool_name:str,
-    tool_args: dict=None
+    tool_name: str,
+    tool_args: dict = None
 ):
-    tools=await client.get_tools()
-    tool=next(
-        t for t in tools
-        if t.name==tool_name
-    )
-    result=await tool.ainvoke(
-        tool_args or {}
-    )
-    return result
+    await initialize_mcp()
+
+    tool = aviation_tools.get(tool_name)
+
+    if tool is None:
+        return {
+            "error": f"Tool {tool_name} not found",
+            "available_tools": list(aviation_tools.keys())
+        }
+
+    try:
+        result = await tool.ainvoke(tool_args or {})
+        return result
+
+    except Exception as e:
+        return {"error": str(e)}
 
 async def get_airports():
     await initialize_mcp()

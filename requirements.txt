@@ -1,16 +1,32 @@
-langgraph 
+# langgraph 
+# langchain
+# langchain-openai
+# langchain-groq
+# langchain-community
+# langchain-tavily
+# psycopg[binary]
+# psycopg_pool
+# python-dotenv
+# tavily-python
+# requests
+# streamlit
+# langgraph-checkpoint-postgres
+#  tavily-python
+# langchain-mcp-adapters
+# mcp
+
+langgraph
 langchain
-langchain-openai
+langchain-core
 langchain-groq
 langchain-community
 langchain-tavily
+langchain-mcp-adapters
+mcp
 psycopg[binary]
 psycopg_pool
+langgraph-checkpoint-postgres
 python-dotenv
 tavily-python
 requests
 streamlit
-langgraph-checkpoint-postgres
- tavily-python
-langchain-mcp-adapters
-mcp
