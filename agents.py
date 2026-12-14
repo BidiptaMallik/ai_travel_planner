@@ -19,9 +19,6 @@ from state import TravelState
 llm = get_llm()
 
 
-# --------------------------------------------------
-# COMMON LLM FUNCTION
-# --------------------------------------------------
 
 def llm_text(system: str, prompt: str) -> str:
 
@@ -33,9 +30,7 @@ def llm_text(system: str, prompt: str) -> str:
     return response.content
 
 
-# --------------------------------------------------
-# JSON PARSER
-# --------------------------------------------------
+
 
 def _json_from_llm(text: str) -> dict:
 
@@ -55,9 +50,7 @@ def _json_from_llm(text: str) -> dict:
     return json.loads(text[start:end])
 
 
-# --------------------------------------------------
-# SUPERVISOR AGENT
-# --------------------------------------------------
+
 
 AVAILABLE_AGENTS = [
     "flight_agent",
@@ -142,7 +135,7 @@ Return this JSON structure:
 
         print("Supervisor error:", e)
 
-        # Safe fallback for a complete trip request
+     
         parsed = {
             "selected_agents": AVAILABLE_AGENTS.copy(),
             "trip_constraints": {
@@ -161,7 +154,7 @@ Return this JSON structure:
 
     selected = parsed.get("selected_agents", [])
 
-    # Keep only valid agent names
+   
     selected = [
         agent for agent in selected
         if agent in AVAILABLE_AGENTS
@@ -186,8 +179,7 @@ Return this JSON structure:
     for field in required_fields:
         constraints.setdefault(field, "")
 
-    # A complete itinerary requires specialist research.
-    # Ensure all five agents execute for a complete trip plan.
+    
     if "itinerary_agent" in selected:
         selected = AVAILABLE_AGENTS.copy()
 
@@ -206,10 +198,6 @@ Return this JSON structure:
         "llm_calls": state.get("llm_calls", 0) + 1
     }
 
-
-# --------------------------------------------------
-# FLIGHT AGENT
-# --------------------------------------------------
 
 FLIGHT_AGENT_PROMPT = """
 You are an expert travel flight planner.
@@ -282,9 +270,7 @@ def flight_agent(state: TravelState):
     }
 
 
-# --------------------------------------------------
-# HOTEL AGENT
-# --------------------------------------------------
+
 
 def hotel_agent(state: TravelState):
 
@@ -326,10 +312,6 @@ def hotel_agent(state: TravelState):
         "llm_calls": state.get("llm_calls", 0) + 1
     }
 
-
-# --------------------------------------------------
-# WEATHER AGENT
-# --------------------------------------------------
 
 def weather_agent(state: TravelState):
 
@@ -384,9 +366,7 @@ WEATHER FORECAST:
     }
 
 
-# --------------------------------------------------
-# BUDGET AGENT
-# --------------------------------------------------
+
 
 
 def budget_agent(state: TravelState):
@@ -434,9 +414,6 @@ def budget_agent(state: TravelState):
 
 
 
-# --------------------------------------------------
-# ITINERARY AGENT
-# --------------------------------------------------
 
 ITINERARY_AGENT_PROMPT = """
 You are an expert AI Travel Planner.
@@ -573,9 +550,7 @@ def itinerary_agent(state: TravelState):
     }
 
 
-# --------------------------------------------------
-# HUMAN APPROVAL AGENT
-# --------------------------------------------------
+
 
 def human_approval_agent(state: TravelState):
 
@@ -602,9 +577,7 @@ def human_approval_agent(state: TravelState):
     }
 
 
-# --------------------------------------------------
-# FINAL RESPONSE AGENT
-# --------------------------------------------------
+
 
 
 
@@ -614,8 +587,7 @@ def final_response_agent(state: TravelState):
     budget = str(state.get("budget_results", ""))
     feedback = str(state.get("human_feedback", ""))
 
-    # If approved, preserve the complete itinerary.
-    # Do not ask another LLM to rewrite and shorten it.
+   
     if state.get("approved", False):
 
         result = itinerary
