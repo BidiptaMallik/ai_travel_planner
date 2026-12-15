@@ -1334,7 +1334,7 @@ if st.button(
 
     else:
 
-        st.session_state.thread_id = str(uuid.uuid4())
+        
 
         st.session_state.graph_config = {
             "configurable": {
