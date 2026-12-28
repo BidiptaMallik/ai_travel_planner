@@ -9,3 +9,10 @@ jobs:
         with: {python-version: "3.13"}
       - run: pip install -r requirements-prod.txt
       - run: python -m pytest tests -q
+
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t travel-planner .
