@@ -1,0 +1,8 @@
+**/.env
+**/.venv
+**/venv
+**/env
+langgraph_env2
+.git
+*.sqlite3
+prod/data/*.sqlite3

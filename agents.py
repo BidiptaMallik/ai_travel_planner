@@ -1,4 +1,3 @@
-
 import asyncio
 import json
 import re
@@ -14,7 +13,7 @@ from mcp_client import (
     aviation_mcp_call
 )
 from state import TravelState
-
+from config import revision_llm
 
 llm = get_llm()
 
@@ -239,7 +238,7 @@ def flight_agent(state: TravelState):
     try:
 
         airports = asyncio.run(
-            aviation_mcp_call("list_airports        ")
+            aviation_mcp_call("list_airports")
         )
 
         airlines = asyncio.run(
@@ -415,6 +414,114 @@ def budget_agent(state: TravelState):
 
 
 
+BUDGET_RULES = """
+BUDGET FORMAT (mandatory):
+Where the budget breakdown belongs, output ONLY this block, with plain numbers
+in rupees for the WHOLE trip and all travelers:
+
+<budget>
+LIMIT | 40000
+Flights | 10000 | 14000
+Hotels | 6000 | 9000
+Food | 4000 | 6000
+Transportation | 2000 | 3000
+Sightseeing | 1500 | 2500
+Other | 1000 | 2000
+</budget>
+
+The numbers above only show the format. Use your own estimates.
+Each row is: category | lowest estimate | highest estimate.
+LIMIT is the most the user is willing to spend. Write "LIMIT | none" if not given.
+Never write a total, remaining amount or "within budget" verdict anywhere,
+because the program calculates them.
+"""
+
+BUDGET_HEADING = "### Budget (calculated)"
+
+
+def _number(text: str) -> int:
+
+    return int(float(re.sub(r"[^\d.]", "", text)))
+
+
+def _old_rows(itinerary: str) -> dict:
+
+    section = itinerary.partition(BUDGET_HEADING)[2]
+    rows = re.findall(
+        r"^\| ([^|*]+?) \| ₹([\d,]+) \| ₹([\d,]+) \|$",
+        section,
+        flags=re.MULTILINE
+    )
+    return {name: (_number(low), _number(high)) for name, low, high in rows}
+
+
+def apply_budget(text: str):
+    """Replace the <budget> block with a table whose totals Python calculates."""
+
+    match = re.search(r"<budget>(.*?)</budget>", text, re.DOTALL | re.IGNORECASE)
+
+    if not match:
+        raise ValueError("The model did not return a budget block.")
+
+    limit = None
+    rows = {}
+
+    for line in match.group(1).strip().splitlines():
+
+        parts = [part.strip() for part in line.strip().strip("|").split("|")]
+
+        if parts[0].upper() == "LIMIT":
+            if len(parts) > 1 and re.search(r"\d", parts[1]):
+                limit = _number(parts[1])
+
+        elif len(parts) == 3:
+            low, high = sorted((_number(parts[1]), _number(parts[2])))
+            rows[parts[0]] = (low, high)
+
+    if not rows:
+        raise ValueError("The budget block had no expense rows.")
+
+    low_total = sum(low for low, _ in rows.values())
+    high_total = sum(high for _, high in rows.values())
+
+    table = [BUDGET_HEADING, "", "| Category | Low | High |", "|---|---|---|"]
+    table += [f"| {name} | ₹{low:,} | ₹{high:,} |" for name, (low, high) in rows.items()]
+    table.append(f"| **Total** | **₹{low_total:,}** | **₹{high_total:,}** |")
+
+    if limit is not None:
+
+        if high_total <= limit:
+            verdict = "The estimate is within your limit."
+        elif low_total > limit:
+            verdict = "The estimate is over your limit."
+        else:
+            verdict = "The higher estimate goes over your limit."
+
+        table += ["", f"Spending limit: ₹{limit:,}. {verdict}"]
+
+    result = text[:match.start()] + "\n".join(table) + text[match.end():]
+
+    return result, rows, limit
+
+
+def describe_changes(old: dict, new: dict) -> str:
+
+    lines = []
+
+    for name in list(old) + [n for n in new if n not in old]:
+
+        before = old.get(name, (0, 0))
+        after = new.get(name, (0, 0))
+
+        if before != after:
+            lines.append(
+                f"- {name}: ₹{before[0]:,} to ₹{before[1]:,} "
+                f"is now ₹{after[0]:,} to ₹{after[1]:,}"
+            )
+
+    return "\n".join(lines) or "- No expense category changed."
+
+
 ITINERARY_AGENT_PROMPT = """
 You are an expert AI Travel Planner.
 
@@ -446,7 +553,6 @@ CREATE THESE SECTIONS:
    - Duration
    - Travel style
    - Number of travelers, if known
-   - Estimated overall cost, if supportable
 
 2. FLIGHT PLAN
    - Available flight recommendations
@@ -470,13 +576,7 @@ CREATE THESE SECTIONS:
    - Suggest appropriate clothing and precautions.
 
 6. BUDGET BREAKDOWN
-   - Flights
-   - Hotels
-   - Food
-   - Transportation
-   - Sightseeing
-   - Other expenses
-   - Approximate total
+   - Use the budget block described below.
 
 7. FINAL TRAVEL ADVICE
    - Booking advice
@@ -523,7 +623,7 @@ def itinerary_agent(state: TravelState):
         budget_results=str(
             state.get("budget_results", "No budget analysis available.")
         )[:2500]
-    )
+    ) + BUDGET_RULES
 
     try:
 
@@ -537,6 +637,11 @@ def itinerary_agent(state: TravelState):
 
         itinerary = response.content
 
+        try:
+            itinerary = apply_budget(itinerary)[0]
+        except ValueError as e:
+            itinerary += f"\n\n> Budget total could not be verified: {e}"
+
     except Exception as e:
 
         itinerary = f"Itinerary generation failed: {str(e)}"
@@ -549,6 +654,148 @@ def itinerary_agent(state: TravelState):
         "llm_calls": state.get("llm_calls", 0) + 1
     }
 
+
+def validate_budget_feedback(feedback, old_rows, new_rows):
+    match = re.search(
+        r"(?:reduce|decrease|lower|cut)\D{0,40}(?:₹|rs\.?|inr)?\s*([\d,]+)",
+        feedback,
+        re.IGNORECASE
+    )
+
+    if not match:
+        return
+
+    amount = int(match.group(1).replace(",", ""))
+
+    old_low = sum(low for low, high in old_rows.values())
+    old_high = sum(high for low, high in old_rows.values())
+
+    new_low = sum(low for low, high in new_rows.values())
+    new_high = sum(high for low, high in new_rows.values())
+
+    if old_low - new_low != amount:
+        raise ValueError(
+            f"Budget validation failed: low estimate must decrease by "
+            f"₹{amount:,}. Actual decrease: ₹{old_low - new_low:,}."
+        )
+
+    if old_high - new_high != amount:
+        raise ValueError(
+            f"Budget validation failed: high estimate must decrease by "
+            f"₹{amount:,}. Actual decrease: ₹{old_high - new_high:,}."
+        )
+
+def revise_itinerary_agent(state: TravelState):
+
+    print("\n===== REVISING ITINERARY =====")
+
+    original_itinerary = state.get("itinerary", "")
+    feedback = state.get("human_feedback", "")
+    constraints = dict(state.get("trip_constraints", {}))
+
+    # Remove the notes added by an earlier revision
+    current = original_itinerary.split("\n\n## What changed")[0]
+    current = re.sub(r"^> Your change was not applied.*\n\n", "", current)
+
+    prompt = f"""
+Revise the travel itinerary according to the user's feedback.
+
+ORIGINAL USER REQUEST:
+{state.get("user_query", "")}
+
+TRAVEL CONSTRAINTS:
+{constraints}
+
+CURRENT ITINERARY:
+{current}
+
+USER FEEDBACK:
+{feedback}
+
+HOTEL RESEARCH:
+{str(state.get("hotel_results", ""))[:800]}
+
+RULES:
+1. Do exactly what the feedback asks, and nothing more.
+2. "I can spend more" or "increase my budget to X" changes LIMIT only.
+   Do not raise any expense because the limit went up.
+3. "Upgrade the hotel", "add an activity" or "use the extra money" changes the
+   planned expenses in the affected categories.
+4. If the feedback does not say which of these it means, change LIMIT only
+   and say so under CHANGES.
+5. Keep unaffected expense rows exactly as they are, with the same names.
+6. Keep the same number of days, travelers and preferences.
+7. Do not invent confirmed bookings or live prices.
+8. Be concise. Use short table cells and drop repeated tips.
+9. If the user asks to reduce expenses by ₹X, reduce BOTH the total low
+   estimate and total high estimate by exactly ₹X. Reduce actual expense
+   categories, not the spending limit. Never increase any expense category.
+   Make sure the arithmetic is correct before returning the budget block.
+
+Return the complete revised itinerary in Markdown, including the budget block.
+After it, write a line containing only ---CHANGES--- followed by short bullet
+points saying what you changed and why. Do not mention totals there.
+""" + BUDGET_RULES
+    revision_succeeded = False
+    try:
+
+        response = revision_llm.invoke([
+            SystemMessage(content="You are a precise travel planner."),
+            HumanMessage(content=prompt)
+        ])
+
+        if response.response_metadata.get("finish_reason") == "length":
+            raise ValueError("The reply was cut off by the token limit.")
+
+        body, _, changes = response.content.partition("---CHANGES---")
+
+        revised, rows, limit = apply_budget(body.strip())
+
+        old = _old_rows(current)
+
+        if old:
+            validate_budget_feedback(feedback, old, rows)
+
+        if limit is not None:
+            constraints["budget"] = str(limit)
+
+        
+        budget_changes = (
+            describe_changes(old, rows) if old
+            else "- The earlier budget could not be compared."
+        )
+
+        revised += (
+            "\n\n## What changed\n\n"
+            + (changes.strip() or "- No explanation was given.")
+            + "\n\n**Expense changes (calculated):**\n\n"
+            + budget_changes
+        )
+        revision_succeeded = True
+        
+    
+
+    except Exception as e:
+
+        print("Itinerary revision error:", e)
+        revised = f"> Your change was not applied: {e}\n\n{current}"
+
+    return {
+        "itinerary": revised,
+        "trip_constraints": constraints,
+        "final_response": "",
+        "approved": False,
+        "messages": [
+        AIMessage(
+            content=(
+                "Itinerary revision completed successfully."
+                if revision_succeeded
+                else "Itinerary revision failed. Original itinerary preserved."
+            )
+        )
+    ],
+        "llm_calls": state.get("llm_calls", 0) + 1
+    }
 
 
 
@@ -569,12 +816,12 @@ def human_approval_agent(state: TravelState):
     human_feedback = feedback.get("feedback", "")
 
     return {
-        "approved": approved,
-        "human_feedback": human_feedback,
-        "messages": [
-            AIMessage(content="Human approval step completed.")
-        ]
-    }
+    "approved": approved,
+    "human_feedback": human_feedback,
+    "messages": [
+        AIMessage(content="Human approval response received.")
+    ]
+}
 
 
 
@@ -583,55 +830,13 @@ def human_approval_agent(state: TravelState):
 
 def final_response_agent(state: TravelState):
 
-    itinerary = str(state.get("itinerary", ""))
-    budget = str(state.get("budget_results", ""))
-    feedback = str(state.get("human_feedback", ""))
+    print("\n===== FINAL RESPONSE AGENT =====")
 
-   
-    if state.get("approved", False):
-
-        result = itinerary
-
-    else:
-
-        prompt = f"""
-You are a professional travel planner.
-
-Revise the COMPLETE itinerary using the user's feedback.
-
-ORIGINAL USER REQUEST:
-{state.get('user_query', '')}
-
-COMPLETE ORIGINAL ITINERARY:
-{itinerary}
-
-USER FEEDBACK:
-{feedback}
-
-BUDGET ANALYSIS:
-{budget}
-
-INSTRUCTIONS:
-- Preserve all seven days of the itinerary.
-- Do not remove important activities or travel details.
-- Apply the user's feedback.
-- Do not invent confirmed prices or bookings.
-- Return the complete revised itinerary.
-"""
-
-        try:
-            result = llm_text(
-                "You are a professional travel planner. "
-                "Preserve the complete travel plan.",
-                prompt
-            )
-
-        except Exception as e:
-            print("Final response error:", e)
-            result = itinerary
+    itinerary = state.get("itinerary", "")
 
     return {
-        "final_response": result,
-        "messages": [AIMessage(content="Final travel plan prepared.")],
-        "llm_calls": state.get("llm_calls", 0) + 1
+        "final_response": itinerary,
+        "messages": [
+            AIMessage(content="Final travel plan approved and prepared.")
+        ]
     }

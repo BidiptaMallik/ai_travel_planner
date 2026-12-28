@@ -8,12 +8,18 @@ import asyncio
 from langchain_groq import ChatGroq
 from dotenv import load_dotenv
 from langchain_mcp_adapters.client import MultiServerMCPClient
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+
 load_dotenv()
 from config import(
     AVIATIONSTACK_API_KEY,
     OPENWEATHER_API_KEY,
     TAVILY_API_KEY
 )
+
 
 ##Mcp client
 client=MultiServerMCPClient(

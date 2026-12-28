@@ -1130,6 +1130,9 @@ def resume_graph(approved, feedback=""):
 
     # Do not modify approval_feedback here.
     # Streamlit has already instantiated its text-area widget.
+    # Clear feedback on the next Streamlit rerun.
+    st.session_state.clear_approval_feedback = True
+
     st.rerun()
 
 
@@ -1431,6 +1434,9 @@ if st.session_state.pending_approval is not None:
                 renderer(value, graph_result.get("trip_constraints", {}))
             else:
                 renderer(value)
+
+    if st.session_state.pop("clear_approval_feedback", False):
+        st.session_state.approval_feedback = ""
 
     feedback = st.text_area(
         "Your feedback (if changes are required)",

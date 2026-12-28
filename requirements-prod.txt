@@ -1,0 +1,9 @@
+-r requirements.txt
+-e ./aviationstack-mcp
+networkx
+botocore
+fastapi
+uvicorn
+langfuse
+pytest
+langgraph-checkpoint-postgres

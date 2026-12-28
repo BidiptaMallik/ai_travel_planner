@@ -12,7 +12,8 @@ from agents import(
     human_approval_agent,
     itinerary_agent,
     supervisor_agent,
-    weather_agent
+    weather_agent,
+    revise_itinerary_agent,
 )
 from config import DATABASE_URL
 from state import TravelState
@@ -52,6 +53,13 @@ def route_after_agent(current_agent:str):
         return "itinerary_agent"
     return route
 
+def route_after_approval(state: TravelState) -> str:
+
+    if state.get("approved", False):
+        return "final_response"
+
+    return "revise_itinerary"
+
 def build_graph():
     graph=StateGraph(TravelState)
     graph.add_node("supervisor",supervisor_agent)
@@ -62,6 +70,7 @@ def build_graph():
     graph.add_node("itinerary_agent",itinerary_agent)
     graph.add_node("human_approval",human_approval_agent)
     graph.add_node("final_response",final_response_agent)
+    graph.add_node("revise_itinerary", revise_itinerary_agent)
 
     graph.add_edge(START,"supervisor")
     graph.add_conditional_edges("supervisor",route_from_supervisor,ROUTE_MAP)
@@ -69,9 +78,20 @@ def build_graph():
     graph.add_conditional_edges("hotel_agent",route_after_agent("hotel_agent"),ROUTE_MAP)
     graph.add_conditional_edges("weather_agent",route_after_agent("weather_agent"),ROUTE_MAP)
     graph.add_conditional_edges("budget_agent",route_after_agent("budget_agent"),ROUTE_MAP)
-    graph.add_edge("itinerary_agent","human_approval")
-    graph.add_edge("human_approval","final_response")
-    graph.add_edge("final_response",END)
+    graph.add_edge("itinerary_agent", "human_approval")
+
+    graph.add_conditional_edges(
+        "human_approval",
+        route_after_approval,
+        {
+            "final_response": "final_response",
+            "revise_itinerary": "revise_itinerary"
+        }
+    )
+
+    graph.add_edge("revise_itinerary", "human_approval")
+
+    graph.add_edge("final_response", END)
 
     if DATABASE_URL:
         conn=psycopg.connect(DATABASE_URL)
