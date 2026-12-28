@@ -149,6 +149,8 @@ def install():
         from langchain_groq import ChatGroq
         backup = ChatGroq(model=env("BACKUP_MODEL", "openai/gpt-oss-20b"), temperature=0, max_tokens=3500)
     agents.llm = SafeModel(agents.llm, backup)
+    if hasattr(agents, "revision_llm"):
+        agents.revision_llm = SafeModel(agents.revision_llm, backup)
     for name in ("weather_mcp_search", "forcast_mcp_search", "tavily_mcp_search", "aviation_mcp_call"):
         setattr(agents, name, safe_tool(getattr(agents, name)))
     agents.supervisor_agent = with_memory(agents.supervisor_agent)

@@ -4,7 +4,7 @@ import uuid
 import json
 import ast
 import re
-
+from prod import memory
 from langchain_core.messages import HumanMessage
 from langgraph.types import Command
 from graph import app
@@ -1157,6 +1157,54 @@ with st.sidebar:
     )
 
     st.session_state.user_id = user_id.strip()
+
+    
+    # ---------------- SAVED CHATS ----------------
+    st.markdown("---")
+    st.markdown("### 💬 Saved Chats")
+
+    user = st.session_state.user_id
+
+    if user:
+        saved = list(memory.chats(user))
+        current = (st.session_state.graph_config or {}).get(
+            "configurable", {}
+        ).get("thread_id")
+
+        # Save the current trip once
+        if current and st.session_state.graph_result:
+            if current not in [c["thread_id"] for c in saved]:
+                title = st.session_state.graph_result.get("user_query") or "My trip"
+                memory.save_chat(user, current, title)
+                saved = list(memory.chats(user))
+
+        # Show saved trips, newest first
+        for item in reversed(saved):
+            tid = item["thread_id"]
+            icon = "🟢" if tid == current else "💬"
+
+            if st.button(f"{icon} {item['title'][:35]}", key=f"chat_{tid}"):
+                config = {"configurable": {"thread_id": tid}}
+                state = app.get_state(config)
+
+                if not state.values:
+                    st.warning("This trip's data is no longer available.")
+                else:
+                    result = dict(state.values)
+                    waiting = [i for task in state.tasks for i in task.interrupts]
+
+                    if waiting:
+                        result["__interrupt__"] = waiting
+
+                    st.session_state.graph_config = config
+                    st.session_state.graph_result = result
+                    st.session_state.pending_approval = (
+                        get_interrupt_data(result) if waiting else None
+                    )
+                    st.session_state.thread_id = tid
+                    st.session_state.travel_input = result.get("user_query", "")
+                    st.session_state.approval_feedback = ""
+                    st.rerun()
 
     st.markdown("---")
 
