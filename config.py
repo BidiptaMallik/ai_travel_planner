@@ -1,7 +1,7 @@
 import os
 from dotenv import load_dotenv
 from langchain_groq import ChatGroq
-from langchain_community.document_loaders.notiondb import DATABASE_URL
+
 
 load_dotenv()
 TAVILY_API_KEY=os.getenv("TAVILY_API_KEY")
@@ -11,7 +11,17 @@ DATABASE_URL=os.getenv("DATABASE_URL")
 
 def get_llm():
     return ChatGroq(
-        model=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
+        model=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"),
         temperature=0,
-        max_tokens=6000
+        max_tokens=3000
     )
+
+revision_llm = ChatGroq(
+    model=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"),
+    temperature=0,
+    max_tokens=4500,
+    reasoning_effort="low"
+)
+
+
+#openai/gpt-oss-120b
