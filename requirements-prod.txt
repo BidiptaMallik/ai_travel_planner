@@ -7,3 +7,4 @@ uvicorn
 langfuse
 pytest
 langgraph-checkpoint-postgres
+Authlib>=1.3.2

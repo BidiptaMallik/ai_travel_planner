@@ -6,3 +6,5 @@ langgraph_env2
 .git
 *.sqlite3
 prod/data/*.sqlite3
+
+**/.streamlit/secrets.toml

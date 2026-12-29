@@ -1667,13 +1667,9 @@ with st.sidebar:
 
     st.markdown("### 👤 Traveller Profile")
 
-    user_id = st.text_input(
-        "User ID",
-        value=st.session_state.user_id,
-        key="sidebar_user_id",
-    )
-
-    st.session_state.user_id = user_id.strip()
+    user_id = st.session_state.get("user", "")  # the signed-in Gmail address
+    st.session_state.user_id = user_id
+    st.caption(user_id)
 
     
     # ---------------- SAVED CHATS ----------------

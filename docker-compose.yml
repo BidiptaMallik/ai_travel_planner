@@ -18,7 +18,7 @@ services:
     volumes: [appdata:/app/prod/data]
   ui:
     build: .
-    command: streamlit run prod/ui.py --server.address 0.0.0.0 --server.port 8501
+    command: python -m prod.start --server.address 0.0.0.0
     env_file: .env
     environment:
             DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD_URLENCODED}@db:5432/postgres
