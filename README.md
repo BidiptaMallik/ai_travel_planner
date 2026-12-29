@@ -21,6 +21,13 @@ The application also incorporates **human-in-the-loop approval** and **PostgreSQ
 - **Human-in-the-Loop Approval:** Allows users to review the generated itinerary and approve it or request modifications.
 - **Final Response Agent:** Prepares the final travel plan or incorporates user feedback into a revised itinerary.
 - **Persistent Workflow Memory:** Uses PostgreSQL checkpointing to save workflow states and support continuation of previous conversations.
+- **Saved Chats:** Lists previous trips in the sidebar and reopens them from their checkpoints.
+- **Long-Term Preferences:** Include `remember: we are vegetarian` in a request and later trips use it.
+- **Token Login:** Protects the app when started through `prod/ui.py`.
+- **Safety Limits:** Model and tool call limits, a configurable backup model, and rule-based checks that hide secrets and block unsafe tool calls.
+- **REST API:** FastAPI service with token login, rate limiting, input checks and one retry.
+- **Docker and CI:** Docker Compose setup with PostgreSQL, and a GitHub Actions workflow that runs tests and builds the image.
+- **Observability and Evals:** Logging, optional Langfuse tracing on the API, and basic golden-question evals.
 - **Interactive Streamlit Interface:** Provides a user-friendly interface for submitting travel requests and reviewing generated plans.
 
 ## Architecture
@@ -61,7 +68,8 @@ flowchart TD
     K --> L[Human Approval]
 
     L -->|Approved| M[Final Response Agent]
-    L -->|Feedback| K
+    L -->|Feedback| R[Revise Itinerary]
+    R --> L
 
     M --> N[Final Travel Plan]
     N --> O[Streamlit Output]
@@ -75,7 +83,7 @@ flowchart TD
 |---|---|
 | Programming Language | Python |
 | LLM | Groq API |
-| LLM Model | openai/gpt-oss-120b (configurable) |
+| LLM Model | openai/gpt-oss-20b (configurable) |
 | Agent Orchestration | LangGraph |
 | LLM Framework | LangChain |
 | Tool Integration | Model Context Protocol (MCP) |
@@ -85,6 +93,10 @@ flowchart TD
 | Database | PostgreSQL |
 | Workflow Persistence | LangGraph PostgreSQL Checkpointer |
 | Frontend | Streamlit |
+| API | FastAPI |
+| Containers | Docker, Docker Compose |
+| CI | GitHub Actions |
+| Tracing | Langfuse (optional) |
 | Environment Management | Python Virtual Environment |
 | Version Control | Git and GitHub |
 
@@ -204,8 +216,15 @@ NEXUS-AI/
 ├── weather_mcp_server.py
 │
 ├── aviationstack-mcp/
+├── prod/                  # login, API, limits, guardrails, memory, evals
+├── tests/
+├── docker/
+├── .github/workflows/ci.yml
+├── Dockerfile
+├── docker-compose.yml
 │
 ├── requirements.txt
+├── requirements-prod.txt
 ├── .env
 ├── .gitignore
 │
@@ -226,7 +245,8 @@ NEXUS-AI/
 
 ## Prerequisites
 
-- Python 3.11 or a compatible version supported by the installed dependencies.
+- Python 3.13 or newer.
+- Docker Desktop (only for the Docker setup).
 - PostgreSQL database.
 - Groq API key.
 - Tavily API key.
@@ -257,7 +277,7 @@ python -m venv langgraph_env2
 ### 3. Install dependencies
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements-prod.txt
 ```
 
 ### 4. Configure environment variables
@@ -266,7 +286,11 @@ Create a `.env` file in the project root directory.
 
 ```env
 GROQ_API_KEY=your_groq_api_key
-GROQ_MODEL=openai/gpt-oss-120b
+GROQ_MODEL=openai/gpt-oss-20b
+BACKUP_MODEL=openai/gpt-oss-120b
+
+API_TOKENS=your_long_random_token:your_name
+POSTGRES_PASSWORD=letters_and_numbers_for_docker
 
 TAVILY_API_KEY=your_tavily_api_key
 
@@ -301,20 +325,35 @@ The AviationStack MCP repository is included as an external integration. Refer t
 
 ## Running the Application
 
-Activate the virtual environment and start the Streamlit application:
+With the virtual environment activated:
 
 ```bash
-streamlit run frontend.py
+python -m streamlit run prod/ui.py          # app with login
+python -m uvicorn prod.api:app              # API, docs at /docs
+python -m pytest tests -q                   # tests
+python -m prod.evals                        # evals (uses real API keys)
 ```
 
-Open the local Streamlit URL displayed in the terminal to access NEXUS AI.
+With Docker (app on port 8501, API on port 8000):
+
+```bash
+docker compose up --build
+```
+
+## Current Limitations
+
+- Flight data is limited to airport and airline reference information.
+- Guardrails are keyword and pattern rules.
+- Saved chats are grouped by the User ID typed in the sidebar, not by the login.
+- The setup is for local use and has no HTTPS.
 
 ## Future Improvements
 
 - Integrate live flight schedules, availability, and fare comparison.
 - Improve weather tool reliability and forecast handling.
 - Add more accurate hotel pricing and availability integrations.
-- Implement persistent user profiles and travel preferences.
+- Tie saved chats to the logged-in user.
+- Add a trace panel and stronger evals.
 - Introduce feedback-based evaluation and adaptive itinerary refinement.
 - Add additional travel data providers and MCP integrations.
 - Improve budget estimation using real-time pricing information.

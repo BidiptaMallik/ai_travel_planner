@@ -42,175 +42,692 @@ for key, value in DEFAULTS.items():
 
 
 # =========================================================
-# CUSTOM CSS — ORIGINAL NEXUS DESIGN
+# CUSTOM CSS — ANIMATED AURORA TRAVEL DESIGN
 # =========================================================
 
 st.markdown(
     """
     <style>
+    /* ---------- KEYFRAME ANIMATIONS ---------- */
+    @keyframes auroraDrift {
+        0% {
+            background-position: 0% 50%, 100% 0%, 50% 100%, 0% 0%;
+        }
+        50% {
+            background-position: 100% 50%, 0% 100%, 50% 0%, 100% 100%;
+        }
+        100% {
+            background-position: 0% 50%, 100% 0%, 50% 100%, 0% 0%;
+        }
+    }
+
+    @keyframes starTwinkle {
+        0%, 100% {
+            opacity: 0.35;
+            transform: translateY(0px) scale(1);
+        }
+        50% {
+            opacity: 0.8;
+            transform: translateY(-10px) scale(1.03);
+        }
+    }
+
+    @keyframes bgOrbFloat {
+        0% {
+            transform: translate(0vw, 0vh) scale(1) rotate(0deg);
+            opacity: 0.45;
+        }
+        33% {
+            transform: translate(6vw, -5vh) scale(1.12) rotate(120deg);
+            opacity: 0.7;
+        }
+        66% {
+            transform: translate(-5vw, 4vh) scale(0.95) rotate(240deg);
+            opacity: 0.55;
+        }
+        100% {
+            transform: translate(0vw, 0vh) scale(1) rotate(360deg);
+            opacity: 0.45;
+        }
+    }
+
+    @keyframes sidebarAurora {
+        0% {
+            background-position: 0% 0%;
+        }
+        50% {
+            background-position: 0% 100%;
+        }
+        100% {
+            background-position: 0% 0%;
+        }
+    }
+
+    @keyframes sidebarSlideIn {
+        0% {
+            opacity: 0;
+            transform: translateX(-14px);
+        }
+        100% {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    @keyframes gradientFlow {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
+
+    @keyframes fadeSlideUp {
+        0% {
+            opacity: 0;
+            transform: translateY(18px);
+        }
+        100% {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes heroShimmer {
+        0% { transform: translateX(-120%) skewX(-20deg); }
+        100% { transform: translateX(220%) skewX(-20deg); }
+    }
+
+    @keyframes planeFly {
+        0% {
+            transform: translate(-40px, 8px) rotate(-6deg);
+            opacity: 0;
+        }
+        15% {
+            opacity: 0.85;
+        }
+        85% {
+            opacity: 0.85;
+        }
+        100% {
+            transform: translate(calc(100vw - 120px), -14px) rotate(4deg);
+            opacity: 0;
+        }
+    }
+
+    @keyframes pulseBeacon {
+        0% {
+            box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.55), 0 4px 15px rgba(8, 145, 178, 0.25);
+        }
+        70% {
+            box-shadow: 0 0 0 10px rgba(34, 211, 238, 0), 0 4px 20px rgba(56, 189, 248, 0.45);
+        }
+        100% {
+            box-shadow: 0 0 0 0 rgba(34, 211, 238, 0), 0 4px 15px rgba(8, 145, 178, 0.25);
+        }
+    }
+
+    @keyframes floatSlow {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-5px); }
+    }
+
+    @keyframes approvalGlow {
+        0%, 100% {
+            border-color: rgba(56, 189, 248, 0.65);
+            box-shadow: 0 8px 30px rgba(56, 189, 248, 0.18), inset 0 0 20px rgba(129, 140, 248, 0.1);
+        }
+        50% {
+            border-color: rgba(244, 114, 182, 0.75);
+            box-shadow: 0 12px 38px rgba(168, 85, 247, 0.28), inset 0 0 28px rgba(56, 189, 248, 0.16);
+        }
+    }
+
+    /* ---------- GLOBAL APP & AURORA BACKGROUND ---------- */
     .stApp {
         background:
-            radial-gradient(circle at 10% 10%, #172554 0%, transparent 35%),
-            radial-gradient(circle at 90% 20%, #3b0764 0%, transparent 30%),
-            linear-gradient(135deg, #070b18, #0b1020 55%, #10152b);
+            radial-gradient(circle at 12% 14%, rgba(14, 165, 233, 0.28) 0%, transparent 40%),
+            radial-gradient(circle at 88% 18%, rgba(168, 85, 247, 0.26) 0%, transparent 38%),
+            radial-gradient(circle at 50% 88%, rgba(20, 184, 166, 0.20) 0%, transparent 44%),
+            linear-gradient(135deg, #040814 0%, #091228 48%, #0e1733 100%);
+        background-size: 180% 180%, 180% 180%, 180% 180%, 100% 100%;
+        animation: auroraDrift 14s ease-in-out infinite;
         color: #f8fafc;
+        overflow-x: hidden;
+    }
+
+    /* Ensure Streamlit's inner containers don't hide the animated background */
+    [data-testid="stAppViewContainer"],
+    [data-testid="stMain"] {
+        background: transparent !important;
+    }
+
+    [data-testid="stHeader"] {
+        background: rgba(4, 8, 20, 0.35) !important;
+        backdrop-filter: blur(10px);
+    }
+
+    /* Subtle animated travel-route / starlight grid overlay */
+    .stApp::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image:
+            radial-gradient(rgba(148, 163, 184, 0.22) 1.2px, transparent 1.2px),
+            radial-gradient(rgba(56, 189, 248, 0.16) 1.5px, transparent 1.5px);
+        background-size: 48px 48px, 96px 96px;
+        background-position: 0 0, 24px 24px;
+        pointer-events: none;
+        z-index: 0;
+        animation: starTwinkle 6s ease-in-out infinite;
+    }
+
+    /* Floating glowing aurora orbs in the background */
+    .stApp::after {
+        content: "";
+        position: fixed;
+        top: -12vh;
+        left: -8vw;
+        width: 116vw;
+        height: 124vh;
+        background:
+            radial-gradient(circle at 22% 30%, rgba(56, 189, 248, 0.16) 0%, transparent 26%),
+            radial-gradient(circle at 78% 28%, rgba(192, 132, 252, 0.15) 0%, transparent 25%),
+            radial-gradient(circle at 60% 78%, rgba(45, 212, 191, 0.13) 0%, transparent 28%);
+        pointer-events: none;
+        z-index: 0;
+        animation: bgOrbFloat 20s ease-in-out infinite;
     }
 
     .block-container {
-        padding-top: 2rem;
-        padding-bottom: 3rem;
+        position: relative;
+        z-index: 1;
+        padding: 2.5rem 2.5rem 3.5rem 2.5rem !important;
         max-width: 1450px;
+        animation: fadeSlideUp 0.65s ease-out;
     }
 
+    /* ---------- CUSTOM SCROLLBAR ---------- */
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+        background: #060b19;
+    }
+    ::-webkit-scrollbar-thumb {
+        background: linear-gradient(180deg, #06b6d4, #8b5cf6);
+        border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+        background: linear-gradient(180deg, #22d3ee, #c084fc);
+    }
+
+    /* ---------- SIDEBAR ---------- */
     [data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #080e20, #11152c);
-        border-right: 1px solid #26345a;
+        background: linear-gradient(
+            180deg,
+            rgba(6, 11, 25, 0.96) 0%,
+            rgba(15, 28, 62, 0.95) 50%,
+            rgba(22, 20, 56, 0.96) 100%
+        );
+        background-size: 100% 220%;
+        animation: sidebarAurora 12s ease-in-out infinite;
+        backdrop-filter: blur(18px);
+        border-right: 1px solid rgba(56, 189, 248, 0.28);
+        box-shadow: 8px 0 32px rgba(0, 0, 0, 0.42);
+    }
+
+    [data-testid="stSidebar"]::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(rgba(56, 189, 248, 0.14) 1px, transparent 1px);
+        background-size: 28px 28px;
+        pointer-events: none;
+        animation: starTwinkle 7s ease-in-out infinite;
+    }
+
+    [data-testid="stSidebar"] [data-testid="stSidebarContent"],
+    [data-testid="stSidebar"] > div:first-child {
+        padding: 1.5rem 1.25rem 2.5rem 1.25rem !important;
     }
 
     [data-testid="stSidebar"] * {
         color: #e2e8f0;
     }
 
+    [data-testid="stSidebar"] h2,
+    [data-testid="stSidebar"] h3 {
+        background: linear-gradient(90deg, #67e8f9, #a5b4fc, #f472b6);
+        background-size: 200% auto;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        animation: gradientFlow 7s linear infinite, sidebarSlideIn 0.6s ease-out;
+        padding: 4px 0;
+    }
+
+    [data-testid="stSidebar"] p,
+    [data-testid="stSidebar"] label {
+        padding: 2px 2px;
+        line-height: 1.55;
+        animation: sidebarSlideIn 0.55s ease-out;
+    }
+
+    [data-testid="stSidebar"] [data-testid="stAlert"] {
+        background: rgba(15, 28, 58, 0.72);
+        border: 1px solid rgba(56, 189, 248, 0.25);
+        border-radius: 12px;
+        padding: 12px 14px !important;
+        margin-bottom: 10px !important;
+        animation: sidebarSlideIn 0.65s ease-out;
+        transition: transform 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease, background 0.28s ease;
+    }
+
+    [data-testid="stSidebar"] [data-testid="stAlert"]:hover {
+        transform: translateX(6px);
+        background: rgba(20, 38, 78, 0.85);
+        border-color: rgba(34, 211, 238, 0.7);
+        box-shadow: 0 6px 20px rgba(6, 182, 212, 0.22);
+    }
+
+    [data-testid="stSidebar"] .stButton > button {
+        padding: 10px 14px !important;
+        margin: 4px 0 !important;
+        animation: sidebarSlideIn 0.6s ease-out;
+    }
+
+    /* ---------- HERO BANNER ---------- */
     .hero {
-        padding: 35px 25px;
-        border-radius: 22px;
+        position: relative;
+        overflow: hidden;
+        padding: 48px 34px;
+        border-radius: 24px;
         background: linear-gradient(
-            115deg,
-            rgba(30, 64, 175, 0.35),
-            rgba(109, 40, 217, 0.30),
-            rgba(8, 145, 178, 0.20)
+            125deg,
+            rgba(14, 116, 144, 0.32),
+            rgba(79, 70, 229, 0.28),
+            rgba(147, 51, 234, 0.24),
+            rgba(15, 23, 42, 0.65)
         );
-        border: 1px solid rgba(129, 140, 248, 0.35);
+        background-size: 200% 200%;
+        animation: gradientFlow 10s ease infinite, fadeSlideUp 0.7s ease-out;
+        backdrop-filter: blur(16px);
+        border: 1px solid rgba(103, 232, 249, 0.32);
         text-align: center;
-        box-shadow: 0 10px 45px rgba(0,0,0,0.25);
-        margin-bottom: 25px;
+        box-shadow:
+            0 18px 50px rgba(0, 0, 0, 0.4),
+            inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        margin-bottom: 30px;
+    }
+
+    /* Sweeping light shimmer across hero */
+    .hero::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 45%;
+        height: 100%;
+        background: linear-gradient(
+            90deg,
+            transparent,
+            rgba(255, 255, 255, 0.08),
+            transparent
+        );
+        pointer-events: none;
+        animation: heroShimmer 6.5s ease-in-out infinite;
+    }
+
+    /* Animated flying plane across the hero sky */
+    .hero::before {
+        content: "✈️";
+        position: absolute;
+        top: 16px;
+        left: 0;
+        font-size: 20px;
+        filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.8));
+        pointer-events: none;
+        animation: planeFly 12s linear infinite;
     }
 
     .hero h1 {
-        font-size: 43px;
+        font-size: 44px;
         font-weight: 900;
-        letter-spacing: 1px;
-        background: linear-gradient(90deg, #60a5fa, #c084fc, #22d3ee);
+        letter-spacing: 1.2px;
+        background: linear-gradient(90deg, #38bdf8, #818cf8, #f472b6, #fbbf24, #22d3ee);
+        background-size: 220% auto;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        animation: gradientFlow 6s linear infinite;
+        margin-bottom: 10px;
+    }
+
+    .hero p {
+        color: #dbeafe;
+        font-size: 15.5px;
+        max-width: 780px;
+        margin: 0 auto;
+        line-height: 1.6;
+    }
+
+    /* ---------- METRIC CARDS ---------- */
+    .metric-card {
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(145deg, rgba(19, 31, 62, 0.88), rgba(11, 19, 39, 0.92));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(56, 189, 248, 0.25);
+        border-radius: 18px;
+        padding: 22px 18px;
+        min-height: 115px;
+        margin-bottom: 10px;
+        text-align: center;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+        transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                    border-color 0.35s ease,
+                    box-shadow 0.35s ease;
+        animation: fadeSlideUp 0.75s ease-out backwards;
+    }
+
+    .metric-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 15%;
+        right: 15%;
+        height: 3px;
+        border-radius: 0 0 6px 6px;
+        background: linear-gradient(90deg, #22d3ee, #a855f7, #fbbf24);
+        opacity: 0.75;
+        transition: left 0.35s ease, right 0.35s ease, opacity 0.35s ease;
+    }
+
+    .metric-card:hover {
+        transform: translateY(-6px) scale(1.02);
+        border-color: rgba(34, 211, 238, 0.7);
+        box-shadow: 0 16px 36px rgba(6, 182, 212, 0.22);
+    }
+
+    .metric-card:hover::before {
+        left: 0;
+        right: 0;
+        opacity: 1;
+    }
+
+    .metric-card h2 {
+        font-size: 30px;
+        font-weight: 800;
+        margin: 0;
+        background: linear-gradient(90deg, #67e8f9, #a5b4fc);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
     }
 
-    .hero p {
-        color: #cbd5e1;
-        font-size: 15px;
-    }
-
-    .metric-card {
-        background: linear-gradient(145deg, #151f3b, #10182d);
-        border: 1px solid #33446e;
-        border-radius: 15px;
-        padding: 18px;
-        text-align: center;
-        min-height: 100px;
-    }
-
-    .metric-card h2 {
-        font-size: 27px;
-        margin: 0;
-        color: #67e8f9;
-    }
-
     .metric-card p {
-        color: #a5b4fc;
-        margin: 5px 0 0 0;
+        color: #cbd5e1;
+        margin: 6px 0 0 0;
         font-size: 13px;
+        letter-spacing: 0.4px;
     }
 
+    /* ---------- DESTINATION CARDS ---------- */
     .destination-card {
-        height: 145px;
-        border-radius: 16px;
+        position: relative;
+        overflow: hidden;
+        height: 168px;
+        border-radius: 18px;
         background-size: cover;
         background-position: center;
         display: flex;
         align-items: end;
         justify-content: center;
-        padding-bottom: 14px;
-        color: white;
-        font-size: 17px;
+        padding: 18px 14px;
+        margin-bottom: 10px;
+        color: #ffffff;
+        font-size: 18px;
         font-weight: 800;
-        text-shadow: 2px 2px 5px black;
-        border: 1px solid rgba(255,255,255,0.2);
-        transition: all 0.3s ease;
+        letter-spacing: 0.6px;
+        text-shadow: 0 3px 10px rgba(0, 0, 0, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+        transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                    border-color 0.35s ease,
+                    box-shadow 0.42s ease,
+                    filter 0.42s ease;
+        animation: fadeSlideUp 0.85s ease-out backwards;
     }
 
+    .destination-card::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+            180deg,
+            rgba(56, 189, 248, 0.0) 35%,
+            rgba(14, 165, 233, 0.22) 100%
+        );
+        opacity: 0;
+        transition: opacity 0.35s ease;
+        pointer-events: none;
+    }
+
+    .destination-card:hover {
+        transform: translateY(-8px) scale(1.04);
+        border-color: rgba(103, 232, 249, 0.85);
+        box-shadow:
+            0 20px 40px rgba(0, 0, 0, 0.55),
+            0 0 22px rgba(56, 189, 248, 0.35);
+        filter: saturate(1.18) brightness(1.06);
+    }
+
+    .destination-card:hover::after {
+        opacity: 1;
+    }
+
+    /* ---------- BUTTONS ---------- */
     .stButton > button {
+        position: relative;
+        overflow: hidden;
         width: 100%;
-        min-height: 45px;
-        border-radius: 11px;
-        border: 1px solid #5368bc;
-        background: linear-gradient(90deg, #2563eb, #7c3aed);
-        color: white;
+        min-height: 48px;
+        padding: 12px 18px !important;
+        margin: 4px 0 !important;
+        border-radius: 12px;
+        border: 1px solid rgba(99, 102, 241, 0.65);
+        background: linear-gradient(105deg, #0284c7, #4f46e5, #9333ea);
+        background-size: 200% 200%;
+        color: #ffffff;
         font-weight: 750;
-        transition: all 0.25s ease;
+        letter-spacing: 0.3px;
+        box-shadow: 0 6px 20px rgba(79, 70, 229, 0.3);
+        transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .stButton > button::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 60%;
+        height: 100%;
+        background: linear-gradient(
+            90deg,
+            transparent,
+            rgba(255, 255, 255, 0.22),
+            transparent
+        );
+        transform: skewX(-22deg);
+        transition: left 0.55s ease;
+        pointer-events: none;
     }
 
     .stButton > button:hover {
+        background-position: 100% 50%;
         border: 1px solid #67e8f9;
-        background: linear-gradient(90deg, #0891b2, #6366f1);
-        transform: translateY(-2px);
-        color: white;
+        transform: translateY(-3px);
+        box-shadow:
+            0 12px 28px rgba(6, 182, 212, 0.38),
+            0 0 18px rgba(168, 85, 247, 0.35);
+        color: #ffffff;
     }
 
+    .stButton > button:hover::before {
+        left: 140%;
+    }
+
+    .stButton > button:active {
+        transform: translateY(0px) scale(0.98);
+    }
+
+    /* ---------- INPUTS & TEXTAREAS ---------- */
     .stTextArea textarea,
     .stTextInput input {
-        background-color: #101a31 !important;
+        background-color: rgba(13, 22, 46, 0.88) !important;
         color: #f8fafc !important;
-        border: 1px solid #46577f !important;
-        border-radius: 12px !important;
+        border: 1px solid rgba(71, 85, 105, 0.75) !important;
+        border-radius: 14px !important;
+        padding: 14px 16px !important;
+        transition: border-color 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease !important;
     }
 
     .stTextArea textarea:focus,
     .stTextInput input:focus {
+        background-color: rgba(16, 28, 58, 0.96) !important;
         border: 1px solid #38bdf8 !important;
-        box-shadow: 0 0 10px rgba(56,189,248,0.2);
+        box-shadow:
+            0 0 0 3px rgba(56, 189, 248, 0.18),
+            0 8px 24px rgba(14, 165, 233, 0.18) !important;
     }
 
+    /* ---------- EXPANDERS & CONTAINERS ---------- */
     [data-testid="stExpander"] {
-        background: rgba(17, 27, 51, 0.85);
-        border: 1px solid #34466f;
-        border-radius: 13px;
-        margin-bottom: 12px;
+        background: linear-gradient(145deg, rgba(15, 25, 51, 0.86), rgba(10, 17, 36, 0.92));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(56, 189, 248, 0.22);
+        border-radius: 15px;
+        padding: 6px 10px;
+        margin-bottom: 16px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+        transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
+        animation: fadeSlideUp 0.55s ease-out;
     }
 
+    [data-testid="stExpander"] summary {
+        padding: 12px 14px !important;
+    }
+
+    [data-testid="stExpanderDetails"] {
+        padding: 12px 16px 18px 16px !important;
+    }
+
+    [data-testid="stExpander"]:hover {
+        border-color: rgba(56, 189, 248, 0.52);
+        box-shadow: 0 12px 30px rgba(6, 182, 212, 0.14);
+    }
+
+    [data-testid="stVerticalBlockBorderWrapper"] {
+        border-radius: 14px !important;
+        border-color: rgba(71, 85, 105, 0.55) !important;
+        background: rgba(13, 22, 44, 0.55);
+        padding: 16px 18px !important;
+        margin-bottom: 12px;
+        transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    [data-testid="stVerticalBlockBorderWrapper"]:hover {
+        border-color: rgba(56, 189, 248, 0.45) !important;
+    }
+
+    [data-testid="stMetric"] {
+        background: rgba(15, 26, 52, 0.72);
+        border: 1px solid rgba(56, 189, 248, 0.2);
+        border-radius: 14px;
+        padding: 16px 18px !important;
+        margin-bottom: 8px;
+        transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    [data-testid="stMetric"]:hover {
+        transform: translateY(-3px);
+        border-color: rgba(34, 211, 238, 0.55);
+    }
+
+    [data-testid="stAlert"] {
+        padding: 14px 16px !important;
+        border-radius: 14px !important;
+        margin-bottom: 12px !important;
+    }
+
+    [data-testid="stTable"],
+    [data-testid="stDataFrame"] {
+        padding: 8px !important;
+        border-radius: 14px;
+        background: rgba(13, 22, 46, 0.65);
+        border: 1px solid rgba(56, 189, 248, 0.2);
+        margin-bottom: 14px;
+    }
+
+    /* ---------- AGENT PIPELINE PILLS ---------- */
     .agent-pill {
         display: inline-block;
-        padding: 9px 13px;
-        border-radius: 30px;
+        padding: 9px 15px;
+        border-radius: 999px;
         margin: 5px;
         font-size: 13px;
         font-weight: 700;
         border: 1px solid;
+        transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .agent-pill:hover {
+        transform: translateY(-2px) scale(1.03);
     }
 
     .agent-active {
-        color: #67e8f9;
-        background: rgba(8,145,178,0.15);
-        border-color: #0891b2;
+        color: #ecfeff;
+        background: linear-gradient(135deg, rgba(6, 182, 212, 0.28), rgba(99, 102, 241, 0.28));
+        border-color: #22d3ee;
+        animation: pulseBeacon 2.6s infinite;
     }
 
     .agent-inactive {
         color: #94a3b8;
-        background: rgba(71,85,105,0.15);
-        border-color: #475569;
+        background: rgba(30, 41, 59, 0.45);
+        border-color: rgba(71, 85, 105, 0.65);
     }
 
+    /* ---------- HUMAN APPROVAL PANEL ---------- */
     .approval-panel {
-        padding: 22px;
-        border-radius: 17px;
-        background: linear-gradient(120deg, #172554, #312e81);
-        border: 1px solid #6366f1;
+        position: relative;
+        overflow: hidden;
+        padding: 26px 28px;
+        border-radius: 18px;
+        background: linear-gradient(125deg, rgba(23, 37, 84, 0.92), rgba(76, 29, 149, 0.85), rgba(14, 116, 144, 0.78));
+        background-size: 200% 200%;
+        border: 1.5px solid #38bdf8;
+        animation: gradientFlow 8s ease infinite, approvalGlow 3.2s ease-in-out infinite, fadeSlideUp 0.55s ease-out;
+        margin: 16px 0 20px 0;
     }
 
+    .approval-panel h2 {
+        margin-top: 0;
+        color: #f8fafc;
+    }
+
+    .approval-panel p {
+        color: #e0f2fe;
+        margin-bottom: 0;
+    }
+
+    /* ---------- FOOTER ---------- */
     .footer {
         text-align: center;
-        color: #64748b;
-        padding: 30px 0 10px 0;
-        font-size: 12px;
+        color: #94a3b8;
+        padding: 36px 20px 18px 20px;
+        font-size: 12.5px;
+        letter-spacing: 0.6px;
+        border-top: 1px solid rgba(56, 189, 248, 0.16);
+        margin-top: 36px;
+        animation: fadeSlideUp 0.9s ease-out;
     }
     </style>
     """,
